@@ -21,6 +21,7 @@ get one maintainer review before entering the benchmark.
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
+import os
 from pathlib import Path
 import subprocess
 from typing import Any, Dict, List, Set, Tuple
@@ -49,6 +50,11 @@ from hee.sandbox import ID_RE, search_solution
 NOUN = {"proved": "proof", "disproved": "disproof", "solved": "solution"}
 EXEC_NOTE = "a maintainer reads the Python code before merging, since trusted workflows run it once it is on main."
 BASELINE_SEEDS = (7, 11, 23)
+# Wall-clock budget per baseline seed. A step count is not a budget: the same `steps`
+# buys a different number of evaluations on every machine and for every `check` cost, so
+# a construction problem can survive this gate and then fall to seconds of the identical
+# search run by a contributor. Override with `HEE_BASELINE_BUDGET_S` (0 disables).
+BASELINE_BUDGET_S = float(os.environ.get("HEE_BASELINE_BUDGET_S", "20") or 0.0)
 PROTECTED = ("maintainers/", "challenges/", "hee.json")
 BOTS = {"github-actions[bot]", "hee-challenger"}
 
@@ -215,7 +221,7 @@ def _check_duplicates_and_formal(rec, records, cfg, snap, steps: int, run_lean: 
 
     if rec.py is not None and not rec.historical:
         for seed in BASELINE_SEEDS:
-            hit = search_solution(rec.py, steps=steps, seed=seed)
+            hit = search_solution(rec.py, steps=steps, seed=seed, budget_s=BASELINE_BUDGET_S)
             if hit is not None:
                 raise ValueError(
                     f"the baseline solver settles it at step {hit['step']} (seed {seed}): {hit['solution']}. "
@@ -272,7 +278,7 @@ def _review_new_folder(pdir, pid, added_set, records, snap, author, privileged, 
         needs.add("review")
         if rec.has_lean:
             needs.add("lean")
-        notes.append(f"problems/{pid}: Python problem ({rep['domain']}, pre-check {rep['precheck']}) survived baseline x{len(BASELINE_SEEDS)}"
+        notes.append(f"problems/{pid}: Python problem ({rep['domain']}, pre-check {rep['precheck']}) survived baseline x{len(BASELINE_SEEDS)} ({BASELINE_BUDGET_S:g}s each)"
                      + (" (with a Lean restatement, compiled by Lean CI)" if rec.has_lean else "") + "; " + EXEC_NOTE)
     else:
         needs.add("auto")
@@ -324,7 +330,7 @@ def _review_formalization(pdir, pid, added_set, records, snap, author, privilege
         if rec.has_lean:
             needs.add("lean")
         notes.append(f"problems/{pid}/{fname}: Python formalization ({rep['domain']}) of {pid} survived baseline "
-                     f"x{len(BASELINE_SEEDS)}; " + EXEC_NOTE)
+                     f"x{len(BASELINE_SEEDS)} ({BASELINE_BUDGET_S:g}s each); " + EXEC_NOTE)
 
 
 def _review_restatement(pdir, pid, run_lean, notes, needs) -> None:

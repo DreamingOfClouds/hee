@@ -24,10 +24,18 @@ A new problem, draft or formalization must pass all checks:
   `sorry` or extra axioms, and standard automation (`decide`, `norm_num`, `omega`, `linarith`, `positivity`,
   `ring`, `simp`, `aesop`, `exact?`) proves neither `HEE.<name>` nor `¬ HEE.<name>`.
 - **Python baseline** (`hee review`): `problem.py` passes the sandbox lint, holds on at least 10 small built-in
-  inputs, and survives three seeds of local search (`hee run`).
+  inputs, and survives three seeds of local search (`hee run`). Each seed gets a wall-clock budget, not a step
+  count, so the same gate buys comparable search effort regardless of machine speed or how costly `check` is
+  (`HEE_BASELINE_BUDGET_S`, 20 s per seed by default).
 - **Optimization baseline** (`hee review`): `task.py` and `baseline.py` pass the AST lint, `baseline.py` passes
   `verify` within `TIME_LIMIT_S` in an isolated single-threaded subprocess, and `baseline.py` does not already meet
   `TARGET` (`runtime: gpu` problems pass static checks and wait for a maintainer).
+- **Reference solver** (`hee review`, `minimize` / `maximize`): a task-agnostic hill climb over the baseline's own
+  output — swap, relocate and nudge on any list of integers it carries — must *not* reach `TARGET` on the holdout
+  cases (`HEE_REFERENCE_GATE_BUDGET_S`, 3 s per case by default). A weak baseline is not a hard problem: the
+  baseline check only asks whether `baseline.py` falls short of the target, which says nothing about whether a
+  generic solver clears it. Clearing this gate is necessary, not sufficient — it rules out loose targets, it does
+  not establish that a problem is hard.
 - **A maintainer reads new Python code.** Once merged, `problem.py`, `task.py` and `baseline.py` run inside the
   site build and the challenger, so a maintainer reads them before merging. The lints keep the code small and pure,
   but they are not a security boundary.

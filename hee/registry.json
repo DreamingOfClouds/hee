@@ -75,6 +75,9 @@
     },
     "swe-2.1-max": {
       "aliases": ["swe 2.1 max"]
+    },
+    "deepseek-flash": {
+      "aliases": ["deepseek flash"]
     }
   },
   "families": [
