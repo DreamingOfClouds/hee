@@ -35,6 +35,10 @@
       "label": "Devin",
       "aliases": []
     },
+    "deepseek-harness": {
+      "label": "DeepSeek Harness",
+      "aliases": ["deepseek harness"]
+    },
     "hee-challenger": {
       "label": "HEE challenger",
       "aliases": []
